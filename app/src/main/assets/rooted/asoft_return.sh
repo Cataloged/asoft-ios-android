@@ -904,6 +904,7 @@ SESS=$STAGE/session
 LOG=$STAGE/return.log
 OUTCOME=$STAGE/return.outcome
 CAUSE=$STAGE/return.cause
+RUN=$STAGE/return.run
 CGL=/sys/fs/cgroup/asoft_session
 CG=$TR$CGL
 
@@ -1002,6 +1003,33 @@ record_cause() {
   rc_d=$(printf '%s' "$rc_d" | tr -c ' -~' ' ' | cut -c 1-120)
   rc_d=${rc_d%"${rc_d##*[! ]}"}
   put1 "$CAUSE" "$rc_c $(now) $rc_b${rc_d:+ $rc_d}"
+  record_run "$rc_b"
+  return 0
+}
+
+# mtime_of <file>: the file's modification time in epoch seconds, only for a regular file that is no link (session/ is the
+# guest's); empty when it cannot be said
+mtime_of() {
+  mo_t=
+  if [ -f "$1" ] && [ ! -L "$1" ]; then
+    mo_t=$(stat -c '%Y' "$1" 2>/dev/null)
+  fi
+  case $mo_t in ''|*[!0-9]*) mo_t= ;; esac
+  printf '%s' "$mo_t"
+}
+
+# record_run: the numbers of a "works" report for the session, as the one line of return.run:
+# "<start> <ready> <end>", epoch seconds. start: when the engine's pid was written (session/xnuhost.pid, the engine's
+# start); ready: when the engine made session/ready (iOS's first own picture), 0 when it did not; end: now (when the
+# return began, so how long the guest ran). Written right after return.cause and so once for a session; a time that
+# cannot be read is left out and the line is not written (the app then keeps nothing). Never a reason to stop.
+record_run() {
+  rr_s=$(mtime_of "$SESS/xnuhost.pid")
+  rr_r=0
+  if [ "$1" = booted ]; then rr_r=$(mtime_of "$SESS/ready"); fi
+  if [ -n "$rr_s" ] && [ -n "$rr_r" ]; then
+    put1 "$RUN" "$rr_s $rr_r $(now)"
+  fi
   return 0
 }
 
@@ -1014,8 +1042,13 @@ tell_app() {
   ta_o=$RD
   rd1 "$CAUSE"
   ta_c=$RD
+  ta_r=
+  if [ -f "$RUN" ] && [ ! -L "$RUN" ]; then
+    rd1 "$RUN"
+    ta_r=$RD
+  fi
   a_run_bg timeout 20 am broadcast --user 0 -n "$PKG/com.asoft.ios.RootedReturnReceiver" -a com.asoft.ios.ROOTED_RETURN \
-    --es outcome "$ta_o" --es cause "$ta_c"
+    --es outcome "$ta_o" --es cause "$ta_c" --es run "$ta_r"
   return 0
 }
 

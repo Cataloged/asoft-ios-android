@@ -75,6 +75,36 @@ final class WorksRun {
         return r;
     }
 
+    /** A rooted session longer than this (30 days) is a wrong clock, not a run. */
+    private static final long ROOTED_MAX_S = 30L * 24 * 3600;
+
+    /**
+     * iOS 27's run in rooted mode, from the numbers the return recorded (RootedReturn.Run): null when they cannot be
+     * read as a run (no start, a first picture before the start or after the end, an end before the start, a clock gone
+     * wrong) or when it does not count (hosted: no first picture, or shorter than GOOD_ALIVE_S). The session records
+     * neither the RAM nor the thermal state nor MemAvailable, so those stay unknown, and the child process limit does
+     * not apply (Android's UI is stopped): it stays "".
+     */
+    static WorksRun rooted(String app, RootedReturn.Run run) {
+        if (run == null || run.start <= 0 || run.end < run.start || run.end - run.start > ROOTED_MAX_S
+                || run.ready != 0 && (run.ready < run.start || run.ready > run.end)) {
+            return null;
+        }
+        // ready 0 = iOS drew nothing
+        int firstFrameS = run.ready == 0 ? -1 : (int) (run.ready - run.start);
+        return hosted(app, firstFrameS, (int) (run.end - run.start), 0, "", -1, -1, "", ROOTED);
+    }
+
+    /**
+     * Whether a rooted session that ended at @endS (epoch seconds) takes the place of the kept run @old, which was written at
+     * @oldWrittenS: as with iOS 27's rootless run (WorksReport.keepHosted) the newest run that counts is the kept one, so it does
+     * unless @old is a good run of @app written after the session ended (a rootless run since, or this very session kept
+     * before: the app reads a session's numbers more than once).
+     */
+    static boolean rootedReplaces(WorksRun old, long oldWrittenS, String app, long endS) {
+        return old == null || !old.good(app) || oldWrittenS < endS;
+    }
+
     /** The run counts: on this app version, a first frame, alive long enough, no crash record. */
     boolean good(String appVersion) {
         return app.equals(appVersion) && firstFrameS >= 0 && aliveS >= GOOD_ALIVE_S && !crashed;

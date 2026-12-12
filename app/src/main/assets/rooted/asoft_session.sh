@@ -1750,7 +1750,7 @@ step_one() {
     rm -f "$STAGE/logs/$s1_f"
   done
   # why the last session came back is that session's (R-7.40a): a new session starts without it
-  rm -f "$STAGE/return.cause"
+  rm -f "$STAGE/return.cause" "$STAGE/return.run"
   rm -rf "$SESS" "$CONTROL"
   # the Data store is the app's own folder (R-14.1): never made or changed here
   s1_list="$CONTROL/base $CONTROL/keys $SESS/tmp"
