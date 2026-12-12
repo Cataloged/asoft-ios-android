@@ -225,6 +225,16 @@ public class Ipa27Test {
         assertTrue(java.util.Arrays.equals(part, Files.readAllBytes(new File(tmp, Ipa27.ROOTED_ADDON).toPath())));
     }
 
+    @Test
+    public void addonOnAPhoneWithoutTheFolder() throws IOException {
+        // the picker keeps the add-on before the first add(): run/data/ipa does not exist yet
+        byte[] part = asset();
+        File dir = new File(new File(tmp, "run/data"), "ipa");
+        assertFalse(dir.exists());
+        Ipa27.keepAddon(dir, part);
+        assertTrue(java.util.Arrays.equals(part, Files.readAllBytes(new File(dir, Ipa27.ROOTED_ADDON).toPath())));
+    }
+
     // ---- the installer's lines ----
 
     @Test

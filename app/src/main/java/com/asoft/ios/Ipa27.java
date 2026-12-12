@@ -273,11 +273,18 @@ final class Ipa27 {
         }
     }
 
-    /** The add-on part of this build (@part: the asset's bytes), checked, and kept in the folder for the rooted mode. */
+    /**
+     * The add-on part of this build (@part: the asset's bytes), checked, and kept in the folder for the rooted mode. Makes the
+     * folder: the picker calls this before add() on a phone that never had an .ipa (0.1.9.2: every first .ipa failed with
+     * "installer.addon.part: open failed: ENOENT").
+     */
     static void keepAddon(File dir, byte[] part) throws IOException {
         String got = IpaSign.hex(IpaSign.sha256().digest(part), 32);
         if (!ADDON_SHA256.equals(got)) {
             throw new IOException("this build's installer add-on has SHA-256 " + got + ", not " + ADDON_SHA256);
+        }
+        if (!dir.isDirectory() && !dir.mkdirs()) {
+            throw new IOException("cannot make " + dir);
         }
         File f = new File(dir, ROOTED_ADDON);
         if (!f.isFile() || f.length() != part.length || !java.util.Arrays.equals(Files.readAllBytes(f.toPath()), part)) {
