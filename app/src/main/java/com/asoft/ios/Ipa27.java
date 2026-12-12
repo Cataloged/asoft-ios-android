@@ -55,8 +55,8 @@ final class Ipa27 {
      * rooted session script (IPA_ADDON_SHA); its program's CDHash goes into the trust list.
      */
     static final String ADDON_ASSET = "hosted/asoft-ipa.addon";
-    static final String ADDON_SHA256 = "da3436f1da044aae98c3e33fc2ad2f1106685270243a19c46b78dbd565e54fc3";
-    static final String INSTALLER_CDHASH = "9ae55520f1ca49e2365b8ca1f354b19b761a7440";
+    static final String ADDON_SHA256 = "a9f817b697db0ff2b5f0f40d93713388c2abf0ad3233eec174b3f77905a2d1d3";
+    static final String INSTALLER_CDHASH = "736b3208f5d397f83a30881024c281bd8f652482";
     static final String INSTALLER_PATH = "oneios/sapd/asoft-ipa";
     /** In the folder: the add-on part and the apps' trust lines, for the rooted mode's session script (it reads both). */
     static final String ROOTED_ADDON = "installer.addon", ROOTED_LIST = "rooted.cdhashes", ROOTED_EVENTS = "rooted.events";
@@ -246,21 +246,22 @@ final class Ipa27 {
 
     /**
      * Before a rooted start: the add-on part and the apps' trust lines beside the queue, as the session script reads them,
-     * and the inbox's header for what waits (an add during the last run left it). Nothing when there are no apps; never an
-     * exception (the start goes on without the apps, the reason to @note).
+     * and the inbox's header for what waits (an add during the last run left it). With no apps only the add-on part (it sets
+     * the time zone); never an exception (the start goes on without the apps, the reason to @note).
      */
     static void forRooted(File dir, InputStreamSource part, Consumer<String> note) {
         synchronized (ADD) {
             List<Item> items = load(dir);
-            if (items.isEmpty()) {
-                return;
-            }
             try {
                 absorbRooted(dir, note);
                 items = load(dir);
                 keepAddon(dir, part.read());
                 writeAtomic(new File(dir, ROOTED_LIST), appLines(items).getBytes(StandardCharsets.UTF_8));
                 inboxInUse = false;
+                if (items.isEmpty()) {
+                    note.accept("ipa: rooted start with the installer add-on only (no apps): it sets the time zone");
+                    return;
+                }
                 syncInbox(dir, items);
                 int waiting = 0;
                 for (Item it : items) {
@@ -765,9 +766,7 @@ final class Ipa27 {
         absorbRooted(dir(hostedRoot), note);
         File dir = dir(hostedRoot);
         List<Item> items = load(dir);
-        if (items.isEmpty()) {
-            return Collections.emptyList();
-        }
+        // (with no apps the add-on still goes in: its program sets iOS's time zone from the boot words at every start)
         try {
             File image = HostedRun.image(hostedRoot);
             File kernel = new File(image, HostedKernelImport.KERNEL);

@@ -2381,8 +2381,8 @@ recheck_set() {
 # app waits (ipa/inbox.img, the app's), the inbox goes in as the last disk, after the set's disks in the engine's own
 # order (a disk= replaces its whole list). IPA_SET gets the --set words; any doubt leaves all of them out, and iOS starts
 # as it would without the apps. Every file the engine reads here is root's: the app's files are copied in first.
-IPA_ADDON_SHA=da3436f1da044aae98c3e33fc2ad2f1106685270243a19c46b78dbd565e54fc3
-IPA_CDHASH=9ae55520f1ca49e2365b8ca1f354b19b761a7440
+IPA_ADDON_SHA=a9f817b697db0ff2b5f0f40d93713388c2abf0ad3233eec174b3f77905a2d1d3
+IPA_CDHASH=736b3208f5d397f83a30881024c281bd8f652482
 ipa_le32() {
   printf "\\$(printf %03o $(($1 & 255)))\\$(printf %03o $((($1 >> 8) & 255)))\\$(printf %03o $((($1 >> 16) & 255)))\\$(printf %03o $((($1 >> 24) & 255)))"
 }
@@ -2619,6 +2619,16 @@ mode_inner() {
   case $in_render in
     *,cell) in_set="$in_set --set baseband=auto"; say "mobile network: the engine takes --set baseband=auto (iOS gets the modem and the SIM)" ;;
   esac
+  # the phone's time zone, as iOS 16/26 get it: the boot argument asoft_tz, which the boot add-on's installer reads and sets
+  # iOS's zone from when it differs from the one it set last time (nothing when the name is missing or odd)
+  in_tz=$(getprop persist.sys.timezone 2> /dev/null)
+  case $in_tz in
+    ''|*[!A-Za-z0-9_+/-]*|/*|*/|*..*|-*|*//*) in_tz= ;;
+  esac
+  if [ -n "$in_tz" ] && [ ${#in_tz} -le 63 ]; then
+    in_set="$in_set --set boot-args-add=asoft_tz=$in_tz"
+    say "time zone: the engine adds the boot argument asoft_tz=$in_tz"
+  fi
   # the .ipa apps (ipa_prepare), last
   in_set="$in_set$IPA_SET"
   STEP=lastlook

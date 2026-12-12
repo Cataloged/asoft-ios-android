@@ -488,8 +488,12 @@ public class HostedService extends Service {
                     return Io.readAll(in);
                 }
             }, this::note));
+            // the phone's time zone, region and clock as boot words: the boot add-on's installer sets iOS's zone from the first
+            String words = HostedRun.localeWords(java.util.TimeZone.getDefault().getID(), Locale.getDefault().getCountry(),
+                    android.text.format.DateFormat.is24HourFormat(this));
+            note("boot words: " + words);
             List<String> cmd = HostedRun.command(HostedRun.engineFile(this).getPath(), HostedRun.image(root),
-                    HostedRun.data(root), HostedRun.session(root), ramMiB, sets);
+                    HostedRun.data(root), HostedRun.session(root), ramMiB, sets, words);
             note(HostedRun.audioNote(HostedRun.engineFile(this), HostedRun.runtimeJson(this)));
             if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
                 // a measuring run of a dev build: an input script, the frame counter (HostedPrefs.devArgs)
