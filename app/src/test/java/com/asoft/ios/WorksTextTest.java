@@ -311,4 +311,22 @@ public class WorksTextTest {
         assertNull(SetupTimes.fromJson("{\"steps\":[]}"));
         assertNull(SetupTimes.fromJson("nope"));
     }
+
+    @Test
+    public void ios27RootedRecordSaysOnlyWhatARootedSessionKnows() {
+        WorksText.In i = in27();
+        i.run = WorksRun.rooted("0.1.6", new RootedReturn.Run(1_000_000, 1_000_072, 1_000_725));
+        assertNotNull(i.run);
+        String body = WorksText.body(WorksText.facts(i));
+        assertTrue(body.contains("\nGuest: iOS 27 (xnuhost)\nMode: rooted\n"));
+        assertTrue(body.contains("\nBoot: iOS drew its first picture 1 min 12 s after xnuhost started\n"));
+        assertTrue(body.contains("\nThermal: unknown\n"));
+        assertTrue(body.contains("\nRan: 12 min 5 s when this was written\n"));
+        // what a rooted session does not have or did not record is left out, not claimed
+        assertFalse(body.contains("Child process limit"));
+        assertFalse(body.contains("MemAvailable"));
+        assertFalse(body.contains("MiB RAM"));
+        assertFalse(body.contains("screen "));
+        assertFalse(body.contains("without root"));
+    }
 }

@@ -146,7 +146,10 @@ final class WorksText {
                 + ", through the kernel's KGSL driver");
         f.add("Kernel: " + (in.kernel.isEmpty() ? "unknown" : in.kernel));
         f.add("Engine check: " + (in.engineCheck.isEmpty() ? "not kept" : in.engineCheck));
-        f.add("Child process limit: " + limitWords(r.limit));
+        if (!WorksRun.ROOTED.equals(r.mode)) {
+            // a rooted session runs with Android's UI stopped, outside the app's process tree: the limit is not what decides it
+            f.add("Child process limit: " + limitWords(r.limit));
+        }
         f.add("Counter: " + in.counter);
         f.add("Guest: iOS 27 (xnuhost)" + (r.ramMiB > 0 ? ", " + r.ramMiB + " MiB RAM" : "")
                 + (r.screen.isEmpty() ? "" : ", screen " + r.screen));

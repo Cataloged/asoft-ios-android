@@ -213,6 +213,7 @@ test_T39() {
   put_file "$STAGE/session/ready"
   put_file "$STAGE/session/return.request" "old"
   put_file "$STAGE/return.cause" "keys 1 booted"
+  put_file "$STAGE/return.run" "1 2 3"
   mkdir -p "$STAGE/control/stop.lock"
   put_file "$STAGE/control/state" returned
   _i=1
@@ -237,6 +238,7 @@ test_T39() {
   assert_nofile "$STAGE/session/ready"
   assert_nofile "$STAGE/session/return.request"
   assert_nofile "$STAGE/return.cause" "the last session's cause is gone with the rebuild"
+  assert_nofile "$STAGE/return.run" "and its numbers"
   assert_nofile "$STAGE/control/stop.lock"
   assert_file_eq "$STAGE/control/state" running
   assert_eq 0 "$(wc -c < "$STAGE/session/xnuhost.log" | tr -d ' ')" "the new session log starts empty"
