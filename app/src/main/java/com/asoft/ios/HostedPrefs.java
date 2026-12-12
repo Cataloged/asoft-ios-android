@@ -204,13 +204,25 @@ final class HostedPrefs {
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_DISPLAY_SIZE, HostedDisplay.cleanSize(size)).apply();
     }
 
-    /** The size of iOS 27's interface on that screen, in percent (HostedDisplay.ZOOMS); 100 unless chosen. Read when a run starts. */
+    /**
+     * The size of iOS 27's interface on that screen, in percent (HostedDisplay.ZOOMS), or HostedDisplay.ZOOM_AUTO while
+     * none was chosen by hand (nothing stored, as on an install from before this was kept apart from 100 %): the start
+     * then takes HostedDisplay.defaultZoom of the screen. Read when a run starts.
+     */
     static int displayZoom(Context c) {
-        return HostedDisplay.clampZoom(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_DISPLAY_ZOOM, HostedDisplay.DEFAULT_ZOOM));
+        int stored = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_DISPLAY_ZOOM, HostedDisplay.ZOOM_AUTO);
+        return stored <= 0 ? HostedDisplay.ZOOM_AUTO : HostedDisplay.clampZoom(stored);
     }
 
+    /** Keeps the chosen UI size; HostedDisplay.ZOOM_AUTO forgets it (back to the screen's default). */
     static void setDisplayZoom(Context c, int percent) {
-        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_DISPLAY_ZOOM, HostedDisplay.clampZoom(percent)).apply();
+        android.content.SharedPreferences.Editor e = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit();
+        if (percent <= 0) {
+            e.remove(KEY_DISPLAY_ZOOM);
+        } else {
+            e.putInt(KEY_DISPLAY_ZOOM, HostedDisplay.clampZoom(percent));
+        }
+        e.apply();
     }
 
     /** What iOS 27's screen says when its picture was started for another screen than the one it is shown on (HostedScreenActivity). */
