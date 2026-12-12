@@ -42,5 +42,13 @@
     "library": "libxhscreen.so",
     "source": "app/src/main/cpp/xhscreen.c (adapted from OneiOS runtime/display/src/jni.c) + xhd.c / xhd.h (as they are)",
     "origin_commit": "68834630e5f7808314339e7ddf85f16b13c98cb9"
+  },
+  "ioslog": {
+    "file": "libioslog.so",
+    "size": 3638440,
+    "sha256": "977fe50d0ee55cc8db6a2b01056c10cf716d620336956aa974083743110b4652",
+    "what": "the reader behind Share iOS 27's own log: OneiOS's oneios-ioslog crate under our small main (tools/ioslog-android), an ELF executable under a library's name, run by the app from its native library folder; it opens data.img read-only, and only while iOS 27 is off",
+    "source": "OneiOS c2d281a6 (a clean worktree of it, nothing uncommitted) + tools/ioslog-android; tools/build-ioslog.sh (Rust aarch64-linux-android, NDK r29, API 24, offline from the cargo caches; copy_file_range as the raw system call in the copy of the workspace); built twice, from the working checkout and from the clean worktree, the same hash",
+    "shipped_in": "every build (app/src/oneios/jniLibs, gitignored): tools/build-ioslog.sh puts it there and checks this hash"
   }
 }

@@ -36,3 +36,10 @@ cp target/aarch64-linux-android/release/asoft-ioslog "$OUT/libioslog.so"
 ls -l "$OUT/libioslog.so"
 sha256sum "$OUT/libioslog.so"
 echo "built from OneiOS $(git -C "$ONEIOS" rev-parse --short HEAD) (its working tree may hold other changes)"
+want=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["ioslog"]["sha256"])' "$HERE/app/src/main/assets/hosted/runtime.json")
+got=$(sha256sum "$OUT/libioslog.so" | cut -d' ' -f1)
+if [ "$got" != "$want" ]; then
+    echo "build-ioslog: libioslog.so is $got, runtime.json (ioslog) records $want" >&2
+    exit 1
+fi
+echo "build-ioslog: the hash runtime.json records"
