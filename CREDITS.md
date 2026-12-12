@@ -169,8 +169,9 @@ Ran a test build on their own phone and sent the result back:
 | The rooted return checks for the home app that was in use at the switch | 0.1.9.2 | TheBrokenG0d (#802) |
 | A missing FCS key says what each of Apple's key addresses answered | 0.1.9.2 | Majed487 (#796) |
 | An app closed by Android during iOS 27 says whether the phone, Android's framework or only the app restarted | 0.1.9.2 | be3uchii (#820), iamfercatapang (#846), TerminalTorture (#859), sumairrahmed (#886), nagasramazan-gif (#913), Giolaboman (#920) |
-| Android's framework no longer restarts when iOS 27 starts on Android 16 (surfaceflinger could not compose the screen's B,G,R,A buffers) | 0.1.9.3 | be3uchii (#820), null00null (#979) |
+| Android's framework no longer restarts when iOS 27 starts on Android 16 (surfaceflinger could not compose the screen's B,G,R,A buffers) | 0.1.9.3 | be3uchii (#820), null00null (#979), Computershik73 (#992) |
 | iOS 27 finds the GPU of an Adreno 730 (Galaxy S22 and others with an SM8450): it had no Metal device and drew on the CPU | 0.1.9.3 | Hubitski (asoft-hosted #1) |
+| The works report says whether iOS 27 ran rooted or without root | 0.1.9.3 | TheMispeled (#997) |
 | Windows: a stop when the GPU is lost | 0.3.1 | senna1992 (asoft-ios #12) |
 | Windows: WSL without a distro counts as installed | 0.3.1 | stormerxd (asoft-ios #6), cchunk357 (asoft-ios #11) |
 | Windows: the disk check repeats until it is clean | 0.3.1 | Superedsyt (asoft-ios #13) |
