@@ -939,7 +939,9 @@ final class HostedPanel extends LinearLayout {
             m.getMenu().add(0, 5, 0, "Rooted mode: start settings, set up and logs…");
         }
         // iOS 27's display has a page of its own (HostedDisplayActivity)
-        m.getMenu().add(0, 2, 0, HostedDisplay.menuItem(HostedPrefs.displaySize(activity), HostedPrefs.displayZoom(activity),
+        m.getMenu().add(0, 2, 0, HostedDisplay.menuItem(HostedPrefs.displaySize(activity),
+                HostedDisplay.plan(HostedPrefs.displaySize(activity), HostedPrefs.displayZoom(activity), HostedPrefs.renderFast(activity),
+                        HostedDisplay.panel(activity)).zoom,
                 HostedPrefs.renderFast(activity)));
         if (activity.getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
             m.getMenu().add(0, 3, 0, SmallWindow.menuItem(HostedPrefs.smallWindow(activity)));
