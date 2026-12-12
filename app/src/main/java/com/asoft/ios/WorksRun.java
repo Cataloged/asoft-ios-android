@@ -38,6 +38,9 @@ final class WorksRun {
     long lowestAvailMb = -1;
     /** iOS 27 only: Android's child process limit when the run started (HostedPhantom.State's name; "" = not kept) */
     String limit = "";
+    /** iOS 27 only: how it ran, {@link #ROOTLESS} (inside the app, HostedService) or {@link #ROOTED} (Android's UI stopped); "" = not kept */
+    String mode = "";
+    static final String ROOTLESS = "rootless", ROOTED = "rooted";
 
     /**
      * iOS 27's run as HostedService keeps it (WorksReport.keepHosted): null while it does not count yet (no first picture, or
@@ -48,6 +51,12 @@ final class WorksRun {
      */
     static WorksRun hosted(String app, int firstFrameS, int aliveS, int ramMiB, String screen, int thermalMax,
             long lowestAvailMb, String limit) {
+        return hosted(app, firstFrameS, aliveS, ramMiB, screen, thermalMax, lowestAvailMb, limit, ROOTLESS);
+    }
+
+    /** As above, with the mode the run was in (ROOTLESS or ROOTED): HostedService, the one writer, runs inside the app, so it says ROOTLESS. */
+    static WorksRun hosted(String app, int firstFrameS, int aliveS, int ramMiB, String screen, int thermalMax,
+            long lowestAvailMb, String limit, String mode) {
         if (firstFrameS < 0 || aliveS < GOOD_ALIVE_S) {
             return null;
         }
@@ -62,6 +71,7 @@ final class WorksRun {
         r.thermalMax = thermalMax;
         r.lowestAvailMb = lowestAvailMb;
         r.limit = limit == null ? "" : limit;
+        r.mode = mode == null ? "" : mode;
         return r;
     }
 
@@ -91,6 +101,7 @@ final class WorksRun {
         b.append(",\"thermalMax\":").append(thermalMax);
         b.append(",\"lowestAvailMb\":").append(lowestAvailMb);
         b.append(",\"limit\":").append(MiniJson.quote(limit));
+        b.append(",\"mode\":").append(MiniJson.quote(mode));
         return b.append('}').toString();
     }
 
@@ -121,6 +132,7 @@ final class WorksRun {
         r.thermalMax = (int) MiniJson.num(m, "thermalMax", -1);
         r.lowestAvailMb = (long) MiniJson.num(m, "lowestAvailMb", -1);
         r.limit = MiniJson.str(m, "limit");
+        r.mode = MiniJson.str(m, "mode");
         return r.guest.isEmpty() ? null : r;
     }
 }

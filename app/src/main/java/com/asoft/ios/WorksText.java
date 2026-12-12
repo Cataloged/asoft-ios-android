@@ -150,6 +150,7 @@ final class WorksText {
         f.add("Counter: " + in.counter);
         f.add("Guest: iOS 27 (xnuhost)" + (r.ramMiB > 0 ? ", " + r.ramMiB + " MiB RAM" : "")
                 + (r.screen.isEmpty() ? "" : ", screen " + r.screen));
+        f.add("Mode: " + modeWords(r.mode));
         addSetup(f, in.setup);
         if (r.coldS >= 0) {
             f.add("Boot: iOS drew its first picture " + dur(r.coldS) + " after xnuhost started");
@@ -161,6 +162,11 @@ final class WorksText {
             f.add("MemAvailable: " + r.lowestAvailMb + " MB at the lowest");
         }
         return cut(f);
+    }
+
+    /** How iOS 27 ran (WorksRun.mode), in words; what was not kept is said so, not guessed. */
+    static String modeWords(String mode) {
+        return WorksRun.ROOTED.equals(mode) ? "rooted" : WorksRun.ROOTLESS.equals(mode) ? "without root" : "unknown";
     }
 
     /** Android's child process limit when an iOS 27 run started (HostedPhantom.State's name), in words. */

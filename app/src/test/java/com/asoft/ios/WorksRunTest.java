@@ -114,6 +114,8 @@ public class WorksRunTest {
         assertNotNull(b);
         assertEquals("ios27", b.guest);
         assertEquals("MONITOR_OFF", b.limit);
+        assertEquals(WorksRun.ROOTLESS, r.mode);
+        assertEquals(WorksRun.ROOTLESS, b.mode);
         assertEquals(65, b.coldS);
         assertTrue(b.good("0.1.8"));
     }
