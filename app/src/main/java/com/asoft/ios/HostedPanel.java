@@ -957,6 +957,10 @@ final class HostedPanel extends LinearLayout {
         if (WorksOffer.menuEntry(WorksReport.run(activity, WorksReport.guestKey(HostedService.OS)), WorksReport.version(activity))) {
             m.getMenu().add(0, 10, 0, WorksOffer.MENU_ITEM);
         }
+        // iOS 27's own log, read from the iPhone's data (IosLogShare): for a GitHub issue
+        if (dataThere && !setupRuns() && IosLogShare.reader(activity).isFile()) {
+            m.getMenu().add(0, 14, 0, IosLogShare.TITLE + "…");
+        }
         // (nothing to erase, or a setup making the files: no erase)
         if (dataThere && !setupRuns()) {
             m.getMenu().add(0, 1, 0, "Erase the iPhone…");
@@ -976,6 +980,7 @@ final class HostedPanel extends LinearLayout {
                 case 11: askRemoveSet(); break;
                 case 12: chooseRam(); break;
                 case 13: activity.startActivity(new Intent(activity, Ipa27Activity.class)); break;
+                case 14: IosLogShare.ask(activity); break;
                 default: askErase();
             }
             return true;
