@@ -178,8 +178,9 @@ JNIEXPORT jint JNICALL Java_com_asoft_ios_HostedScreen_nRun(JNIEnv *env, jclass 
   const struct xhd_frame *f = &c->frame;
   ANativeWindow *window = ANativeWindow_fromSurface(env, surface);
   if (!window) { LOGE("screen: no native window for the surface"); return -1; }
-  // R,G,B,X with B and R swapped in the copy: a B,G,R,A buffer aborts Android 16's GLES surfaceflinger when it composes the
-  // layer on the GPU (xhd.h, #979). B,G,R,A only where no R,G,B,X buffer can be had.
+  // R,G,B,X with B and R swapped in the copy: a B,G,R,A buffer aborts Android 16's GLES surfaceflinger ("Unable to generate
+  // SkImage") when it composes the layer on the GPU (xhd.h; #979, and #820 on the S22/S23). B,G,R,A only where no R,G,B,X
+  // buffer can be had.
   int format = FORMAT_RGBX_8888;
   ANativeWindow_setBuffersGeometry(window, (int32_t)f->width, (int32_t)f->height, format);
   struct xhd_rect pending = { 0, 0, f->width, f->height };
