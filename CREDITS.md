@@ -96,7 +96,9 @@ fix's commit names. Names are GitHub logins. Everyone who sent a "works" report 
   their forks, written anew for 0.1.8: the download syncs its progress every four chunks, and no wait
   for an mDNS announcement while Wireless debugging is off.
 - [Hubitski](https://github.com/Hubitski): setup logs at any time, the memory sheet, keep the screen
-  on, the thermal text (#184, in 0.1.7).
+  on, the thermal text (#184, in 0.1.7); iOS 27's screen in R,G,B,X on Android 16, found and run on their
+  Galaxy S22 Ultra, where surfaceflinger aborted on its B,G,R,A buffers and Android's framework restarted
+  (#988, in 0.1.9.3).
 - fasilfaezi: ran iOS 26 on a Mali GPU with our engine and sent what it took, and the cache
   maintenance for the GPU check on such GPUs (#82, in 0.1.6).
 - [ItzPriyatanuDas](https://github.com/ItzPriyatanuDas): found that AMD's Vulkan driver needs one
@@ -166,6 +168,7 @@ Ran a test build on their own phone and sent the result back:
 | The rooted return checks for the home app that was in use at the switch | 0.1.9.2 | TheBrokenG0d (#802) |
 | A missing FCS key says what each of Apple's key addresses answered | 0.1.9.2 | Majed487 (#796) |
 | An app closed by Android during iOS 27 says whether the phone, Android's framework or only the app restarted | 0.1.9.2 | be3uchii (#820), iamfercatapang (#846), TerminalTorture (#859), sumairrahmed (#886), nagasramazan-gif (#913), Giolaboman (#920) |
+| Android's framework no longer restarts when iOS 27 starts on Android 16 (surfaceflinger could not compose the screen's B,G,R,A buffers) | 0.1.9.3 | be3uchii (#820), null00null (#979) |
 | Windows: a stop when the GPU is lost | 0.3.1 | senna1992 (asoft-ios #12) |
 | Windows: WSL without a distro counts as installed | 0.3.1 | stormerxd (asoft-ios #6), cchunk357 (asoft-ios #11) |
 | Windows: the disk check repeats until it is clean | 0.3.1 | Superedsyt (asoft-ios #13) |
