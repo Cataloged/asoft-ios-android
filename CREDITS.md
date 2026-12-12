@@ -82,7 +82,7 @@ fix's commit names. Names are GitHub logins. Everyone who sent a "works" report 
   written and run on their own phone, with what was seen in it (#694).
 - [poohpiggy](https://github.com/poohpiggy): the credits screen, the hosted bar and the logs screen take
   their text from strings.xml, the first steps towards translations (#715, #741), and the settings
-  rows the same way (#843, in 0.1.9.2).
+  rows the same way (#843, in 0.1.9.2), then the port request page (#984).
 - [babyharpsea](https://github.com/babyharpsea): iOS 27's memory choice in the card's menu (#907) and the
   rooted port for the Nothing Phone (3a) Pro (#906), in 0.1.9.2; the memory sheet's swap line (#967) and the app
   log's GPU line (#966), in 0.1.9.3.
