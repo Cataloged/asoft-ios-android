@@ -1950,6 +1950,111 @@ clock_node_ok() {
   return 1
 }
 
+# what the session wrote and the phone does not give: one line that says which top clock reads lower than the value
+# written, and what could be holding it. Read only: nothing here writes to a node. Run when the clocks were just written
+# (lift_clocks) and every 30 s by the watcher, which reads base/clocks (the session's own file) for the values written.
+#
+# clocks_low: CL_LOW = "policy0/scaling_max_freq 1363200 of 1785600, ..." and CL_SIG = the names alone; both empty when
+# every top clock reads what was written. A value that reads as written costs no process.
+clocks_low() {
+  CL_LOW=
+  CL_SIG=
+  [ -f "$CONTROL/base/clocks" ] || return 0
+  while read -r cl_node cl_old cl_new; do
+    case $cl_node in
+      *..*|*_min_freq|*_min_limit) continue ;;
+      /sys/*) ;;
+      *) continue ;;
+    esac
+    is_uint "$cl_new" || continue
+    rd1 "$TR$cl_node"
+    [ "$RD" != "$cl_new" ] || continue
+    is_uint "$RD" || continue
+    num_lt "$RD" "$cl_new" || continue
+    cl_p=${cl_node%/*}
+    cl_n=${cl_p##*/}/${cl_node##*/}
+    CL_LOW="$CL_LOW${CL_LOW:+, }$cl_n $RD of $cl_new"
+    CL_SIG="$CL_SIG $cl_n"
+  done < "$CONTROL/base/clocks"
+  return 0
+}
+
+# clocks_maxima: the policies' top clocks now, "policy0 1363200 policy4 ..." (builtins only)
+clocks_maxima() {
+  CL_MAX=
+  for cm_f in "$TR"/sys/devices/system/cpu/cpufreq/policy*/scaling_max_freq; do
+    rd1 "$cm_f" || continue
+    cm_p=${cm_f%/*}
+    CL_MAX="$CL_MAX${CL_MAX:+ }${cm_p##*/} $RD"
+  done
+  return 0
+}
+
+# clocks_holders: CL_WHO = the limits that could be behind it, as far as this phone has them: the maker's limit folder,
+# the performance module's cap, the kernel's CPU cooling devices (state of highest state), and whether the top clocks
+# change between two looks 0.3 s apart
+clocks_holders() {
+  CL_WHO=
+  ch_d=${CK_CPU:-/sys/devices/system/cpu/cpufreq_limit}
+  if [ -d "$TR$ch_d" ]; then
+    rd1 "$TR$ch_d/cpufreq_max_limit"; ch_a=$RD
+    rd1 "$TR$ch_d/cpufreq_min_limit"
+    CL_WHO="; ${ch_d##*/} max ${ch_a:-?} min ${RD:-?}"
+  fi
+  if rd1 "$TR/sys/module/msm_performance/parameters/cpu_max_freq"; then
+    RD=${RD% }
+    CL_WHO="$CL_WHO; msm_performance cpu_max_freq $(printf '%s' "${RD:-empty}" | cut -c 1-160)"
+  fi
+  ch_c=
+  for ch_d in "$TR"/sys/class/thermal/cooling_device*; do
+    rd1 "$ch_d/type" || continue
+    case $RD in *cpufreq*) ;; *) continue ;; esac
+    ch_t=$RD
+    rd1 "$ch_d/cur_state"; ch_a=$RD
+    rd1 "$ch_d/max_state"
+    ch_c="$ch_c $ch_t ${ch_a:-?}/${RD:-?}"
+  done
+  CL_WHO="$CL_WHO; cooling${ch_c:- devices with cpufreq: none}"
+  clocks_maxima
+  ch_a=$CL_MAX
+  nap 0.3
+  clocks_maxima
+  if [ "$ch_a" = "$CL_MAX" ]; then
+    CL_WHO="$CL_WHO; scaling_max_freq did not change within 0.3 s"
+  else
+    CL_WHO="$CL_WHO; scaling_max_freq changed within 0.3 s ($ch_a -> $CL_MAX): something is writing it"
+  fi
+  return 0
+}
+
+# clocks_report: the line at the start, right after the clocks were written
+clocks_report() {
+  clocks_low
+  [ -n "$CL_LOW" ] || return 0
+  clocks_holders
+  say "clocks held below what was written: $CL_LOW$CL_WHO"
+}
+
+# clocks_watch: the watcher's look, every 30 s. A line when a top clock is held, when others are held than at the last
+# line, again after 10 minutes (20 looks) while it lasts, and when it ends: the log does not grow with the session.
+CW_SIG=
+CW_N=0
+clocks_watch() {
+  clocks_low
+  if [ -z "$CL_LOW" ]; then
+    if [ -n "$CW_SIG" ]; then say "watcher: the clocks read what was written again"; fi
+    CW_SIG=
+    CW_N=0
+    return 0
+  fi
+  CW_N=$((CW_N + 1))
+  if [ "$CL_SIG" = "$CW_SIG" ] && [ $CW_N -lt 20 ]; then return 0; fi
+  CW_SIG=$CL_SIG
+  CW_N=0
+  clocks_holders
+  say "watcher: clocks held below what was written: $CL_LOW$CL_WHO"
+}
+
 lift_clocks() {
   # a limit is never lifted without the mark that puts it back (R-6.14)
   if ! write_mark "$CONTROL/clocks.set"; then
@@ -1967,6 +2072,7 @@ lift_clocks() {
       say "clock $lc_node not written (left at $RD)"
     fi
   done < "$CONTROL/base/clocks"
+  clocks_report
   if [ -n "$CK_CPU" ] && [ -f "$TR$CK_CPU/limit_stat" ]; then
     say "${CK_CPU##*/} limit_stat: $(tr '\n' ' ' < "$TR$CK_CPU/limit_stat" | cut -c 1-300)"
   fi
@@ -2507,9 +2613,11 @@ mode_inner() {
   exec 3<&-
   say "starting /data/runtime/$in_xnu (pid $$)"
   STEP=exec
+  # ASOFT_RAM_LOCK: Android's framework is stopped, so the engine may keep iOS's RAM out of the host's swap (it checks
+  # the memory first and gives the lock up when the host runs short; an engine from before does not know the name)
   # shellcheck disable=SC2086
   a_exec ONEIOS_SESSION_ABI=1 ONEIOS_MODE=takeover ONEIOS_RUNTIME=/data/runtime ONEIOS_IMAGE=/data/image \
-    ONEIOS_DATA=/data/data ONEIOS_SESSION=/data/session ASOFT_PORT=/data/session/port.conf TMPDIR=/data/session/tmp \
+    ONEIOS_DATA=/data/data ONEIOS_SESSION=/data/session ASOFT_PORT=/data/session/port.conf ASOFT_RAM_LOCK=1 TMPDIR=/data/session/tmp \
     PATH=/system/bin:/system/xbin -- \
     "/data/runtime/$in_xnu" --session-abi 1 --mode takeover --runtime /data/runtime --image /data/image \
     --data /data/data --session /data/session $in_set
@@ -2636,6 +2744,7 @@ watcher_phase_two() {
     if [ $((w2_t % 10)) = 0 ]; then
       a_write /sys/power/wake_lock asoft_session || say "watcher: the write that holds the wakelock was refused"
     fi
+    if [ $((w2_t % 30)) = 15 ]; then clocks_watch; fi
     nap 1
     w2_t=$((w2_t + 1))
   done
@@ -2668,8 +2777,12 @@ keys_both_down() {
 
 # keys_start: the same start for a reader and the poll: list the own pid, remember whether the process leads its own
 # group (field 1 and field 5 of its stat line), then get out of the way. The group is read now, in the main shell.
+# Two or more of them append to keys/pids at the same moment, so the pid and its line feed must reach the file in one
+# write: echo is the shell's own and writes the line at once. printf is toybox's on a phone and wrote the number and the
+# line feed apart; two readers' lines then ran together ("1986919870" and an empty line for 19869 and 19870) and the
+# session said "key reader  is gone" of readers that were alive (Galaxy S22, 2026-12-11, three starts in a row).
 keys_start() {
-  printf '%s\n' "$$" >> "$CONTROL/keys/pids"
+  echo "$$" >> "$CONTROL/keys/pids"
   OWN_GROUP=0
   if rd1 "$TR/proc/self/stat"; then
     ks_pid=${RD%% *}
