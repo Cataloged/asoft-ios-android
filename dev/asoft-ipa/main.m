@@ -2,7 +2,7 @@
 // Copyright (c) 2026 ASoftware. MIT License.
 //
 // A oneios-init service (root, no sandbox), delivered in the boot add-on as /private/var/oneios/sapd/asoft-ipa. At every
-// boot, once SpringBoard runs:
+// boot (0. first of all, the time zone: see "the time zone" below), once SpringBoard runs:
 //   1. Inbox: a read-only disk whose first bytes are "ASOFTIPA", u32 LE version, u32 LE JSON length, then the JSON
 //      (version 1: one item, at most 4 KiB; version 2: {"items": [item, ...]}, at most 1 MiB - 16 bytes). An item is
 //      {id, name, bundle, app, ipa {offset, size}, files [{path, offset, size}], env {KEY: VALUE}}: the .ipa (a zip) at
@@ -39,6 +39,8 @@
 #include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
+#include <notify.h>
 #include <spawn.h>
 #include <sys/mount.h>
 #include <sys/wait.h>
@@ -1610,6 +1612,139 @@ follow(void)
 	}
 }
 
+// ---- the time zone ----
+// The app starts iOS with the phone's zone in the boot arguments (asoft_tz=Europe/Istanbul; asoft_region and asoft_clock
+// come with it and are not read here). iOS 27 has no zone of its own to start with (it showed Pacific time), and Settings'
+// own choice must stay: the zone is set only when it differs from the one this program applied last time (the marker),
+// so a zone picked by hand in iOS stays until the phone's zone changes. Nothing is touched when asoft_tz is absent or is
+// not a name of a zoneinfo file. The zone is the symlink /var/db/timezone/localtime (what Settings leaves; the notification
+// is the one CFTimeZone's system zone listens to).
+static NSString *const kTzMarker = @"/private/var/db/asoft-tz-applied";
+static NSString *const kTzDir = @"/private/var/db/timezone/";
+static NSString *const kTzLink = @"/private/var/db/timezone/localtime";
+
+// The value of KEY in the kernel's boot arguments (KEY=VALUE, words split at spaces), or nil.
+static NSString *
+bootarg(const char *key)
+{
+	char buf[1024];
+	size_t len = sizeof buf - 1;
+	if (sysctlbyname("kern.bootargs", buf, &len, NULL, 0) != 0) {
+		return nil;
+	}
+	buf[len < sizeof buf ? len : sizeof buf - 1] = 0;
+	size_t kl = strlen(key);
+	for (char *save = NULL, *w = strtok_r(buf, " \t\n", &save); w; w = strtok_r(NULL, " \t\n", &save)) {
+		if (!strncmp(w, key, kl) && w[kl] == '=') {
+			return [NSString stringWithUTF8String:w + kl + 1];
+		}
+	}
+	return nil;
+}
+
+// A zoneinfo name as the app writes it: letters, digits, _ + - and /, 1 to 63 characters, no leading or trailing /, no
+// empty or dotted segment.
+static BOOL
+tz_name_ok(NSString *tz)
+{
+	const char *c = tz.UTF8String;
+	size_t n = c ? strlen(c) : 0;
+	if (n < 1 || n > 63 || c[0] == '/' || c[n - 1] == '/') {
+		return NO;
+	}
+	for (size_t i = 0; i < n; i++) {
+		if (!((c[i] >= 'a' && c[i] <= 'z') || (c[i] >= 'A' && c[i] <= 'Z') || (c[i] >= '0' && c[i] <= '9') ||
+		    c[i] == '_' || c[i] == '+' || c[i] == '-' || c[i] == '/')) {
+			return NO;
+		}
+		if (c[i] == '/' && i + 1 < n && c[i + 1] == '/') {
+			return NO;
+		}
+	}
+	return !strstr(c, "..") && c[0] != '-';
+}
+
+static BOOL
+is_regular(NSString *path)
+{
+	struct stat st;
+	return stat(path.fileSystemRepresentation, &st) == 0 && S_ISREG(st.st_mode);
+}
+
+// Makes TZ the system zone. Returns 1 when the link was changed, 0 when it already was TZ, -1 when it could not be done.
+static int
+tz_apply(NSString *tz)
+{
+	char cur[PATH_MAX];
+	ssize_t n = readlink(kTzLink.fileSystemRepresentation, cur, sizeof cur - 1);
+	NSString *now = nil, *prefix = nil;
+	if (n > 0) {
+		cur[n] = 0;
+		now = [NSString stringWithUTF8String:cur];
+		const char *z = strstr(cur, "zoneinfo/");
+		if (z) {
+			prefix = [[NSString alloc] initWithBytes:cur length:(NSUInteger)(z - cur) + 9 encoding:NSUTF8StringEncoding];
+		}
+	}
+	// the folder of zone files the link points into now, else the places iOS keeps them
+	NSMutableArray *dirs = [NSMutableArray array];
+	if (prefix) {
+		[dirs addObject:prefix];
+	}
+	[dirs addObjectsFromArray:@[@"/var/db/timezone/zoneinfo/", @"/usr/share/zoneinfo/"]];
+	for (NSString *d in dirs) {
+		NSString *target = [d stringByAppendingString:tz];
+		NSString *real = [d hasPrefix:@"/"] ? target : [kTzDir stringByAppendingString:target];
+		if (!is_regular(real)) {
+			continue;
+		}
+		if (now && [now isEqualToString:target]) {
+			return 0;
+		}
+		NSString *tmp = [kTzLink stringByAppendingString:@".asoft"];
+		unlink(tmp.fileSystemRepresentation);
+		if (symlink(target.fileSystemRepresentation, tmp.fileSystemRepresentation) != 0 ||
+		    rename(tmp.fileSystemRepresentation, kTzLink.fileSystemRepresentation) != 0) {
+			say(@"tz: cannot link %@: %s", target, strerror(errno));
+			unlink(tmp.fileSystemRepresentation);
+			return -1;
+		}
+		return 1;
+	}
+	say(@"tz: no zone file for %@", tz);
+	return -1;
+}
+
+// The job: returns YES when it changed the system zone (the caller tells the running processes again once SpringBoard is up).
+static BOOL
+tz_job(void)
+{
+	NSString *want = bootarg("asoft_tz");
+	if (!want) {
+		return NO;
+	}
+	if (!tz_name_ok(want)) {
+		say(@"tz: asoft_tz is not a zone name: nothing done");
+		return NO;
+	}
+	NSString *last = [[NSString stringWithContentsOfFile:kTzMarker encoding:NSUTF8StringEncoding error:NULL]
+	    stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+	if ([last isEqualToString:want]) {
+		say(@"tz: %@ was applied before: left as it is", want);
+		return NO;
+	}
+	int r = tz_apply(want);
+	if (r < 0) {
+		return NO;
+	}
+	[[want stringByAppendingString:@"\n"] writeToFile:kTzMarker atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+	if (r == 1) {
+		notify_post("com.apple.system.timezone");
+	}
+	say(@"tz: %@ %@ (last applied: %@)", want, r == 1 ? @"set" : @"was already the zone", last.length ? last : @"none");
+	return r == 1;
+}
+
 int
 main(int argc, char **argv)
 {
@@ -1634,12 +1769,16 @@ main(int argc, char **argv)
 			mkdir([kState stringByAppendingPathComponent:sub].fileSystemRepresentation, 0755);
 		}
 		say(@"start: version 4, pid %d, uid %d, uptime %.0f s", getpid(), getuid(), uptime());
+		BOOL tz = tz_job();
 		for (int i = 0; !running("SpringBoard"); i++) {
 			if (i == 900) {
 				say(@"no SpringBoard after 15 min: nothing done");
 				return 1;
 			}
 			sleep(1);
+		}
+		if (tz) {
+			notify_post("com.apple.system.timezone");       // SpringBoard is up now: once more for what registered late
 		}
 		sleep(argc > 1 && argv[1][0] != '-' ? atoi(argv[1]) : 20);
 		dlopen("/System/Library/Frameworks/CoreServices.framework/CoreServices", RTLD_NOW);

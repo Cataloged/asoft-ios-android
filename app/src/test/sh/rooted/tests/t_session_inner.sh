@@ -489,7 +489,7 @@ test_T126() {
   assert_eq "$(tail -c +25 "$TESTS/ipa-part.addon" | od -An -tx1 | tr -d ' \n')" "$(tail -c +65 "$_a" | od -An -tx1 | tr -d ' \n')"
   _l=$STAGE/session/ipa/kernel.kc.gpuaddon.cdhashes
   assert_eq "1111111111111111111111111111111111111111 a/b
-9ae55520f1ca49e2365b8ca1f354b19b761a7440 oneios/sapd/asoft-ipa
+736b3208f5d397f83a30881024c281bd8f652482 oneios/sapd/asoft-ipa
 2222222222222222222222222222222222222222 app/com.x.y/Game Name" "$(cat "$_l")"
   assert_contains "$OUT" "1 app line(s), and the inbox as its last disk"
   # no inbox: the link only (installed apps keep their trust)
@@ -534,3 +534,28 @@ test_T126() {
   assert_contains "$OUT" "has no kernel.kc.gpuaddon"
 }
 reg T-126 inner_ipa_apps
+
+# T-170: the phone's time zone goes to the engine as the boot argument asoft_tz (the installer add-on sets iOS's zone from
+# it); nothing is added when the property is missing or the name is odd.
+_tz_exec() { trace_body | grep '^EXEC ' | grep -o -- '--set boot-args-add=[^ ]*'; }
+test_T170() {
+  inner_phone
+  printf 'Europe/Istanbul\n' > "$TD/prop/persist.sys.timezone"
+  run_inner
+  assert_rc 0
+  assert_eq '--set boot-args-add=asoft_tz=Europe/Istanbul' "$(_tz_exec)"
+  assert_contains "$OUT" "time zone: the engine adds the boot argument asoft_tz=Europe/Istanbul"
+  assert_trace_order "--set ram-host-floor=4960M --set boot-args-add=asoft_tz=Europe/Istanbul ENV "
+  for _v in '' '../etc/passwd' '/etc/passwd' 'a b' 'Europe/' 'a//b' '-x' 'GMT+05:30' 'a;b'; do
+    inner_phone
+    printf '%s\n' "$_v" > "$TD/prop/persist.sys.timezone"
+    run_inner
+    assert_rc 0
+    assert_eq '' "$(_tz_exec)" "'$_v'"
+  done
+  inner_phone
+  run_inner
+  assert_rc 0
+  assert_eq '' "$(_tz_exec)" unset
+}
+reg T-170 inner_time_zone_boot_arg

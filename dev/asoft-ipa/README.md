@@ -6,6 +6,12 @@ queued or installed (`Ipa27.java`). It runs as a OneiOS service (`oneios/service
 
 What it does at each start:
 
+- first of all, the time zone: when the boot arguments carry `asoft_tz=Europe/Istanbul` (the app adds it with the phone's
+  zone, with `asoft_region` and `asoft_clock`), and that zone differs from the one the marker
+  `/private/var/db/asoft-tz-applied` says was applied last, it points `/var/db/timezone/localtime` at that zone's file
+  (inside the zoneinfo folder the link uses now) and posts `com.apple.system.timezone`; so a zone chosen by hand in
+  Settings stays until the phone's zone changes. Nothing is touched when `asoft_tz` is absent or is no zone file's name;
+  the marker is written only after a zone was set or was already the one. (Not yet run on a device.)
 - reads the inbox disk (the app's `files/hosted27/ipa/inbox.img`, the last read-only disk): a 1 MiB header
   `ASOFTIPA`, u32 version 2, u32 JSON length, `{"items":[...]}`; each item has its id, bundle, app folder, the
   .ipa's offset and size in the disk, and the files the phone signed again (path, offset, size);
@@ -22,5 +28,8 @@ What it does at each start:
   `@ - end`), which the app reads from xnuhost.log for its notification and its page;
 - then follows each recorded app's `tmp/asoft-stdio.log` and copies its lines to the console
   (`asoft-ipa: [EXE] ...`), for apps that write their output there.
+
+The add-on is laid at every start, with or without .ipa apps (the time zone job needs it); with no app the program finds no
+inbox and only follows nothing.
 
 Build: `build.sh` (needs the ios toolchain). Its CDHash must equal `Ipa27.INSTALLER_CDHASH`.

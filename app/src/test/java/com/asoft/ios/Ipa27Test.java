@@ -554,8 +554,18 @@ public class Ipa27Test {
         Files.write(new File(image, HostedAddon.LIST).toPath(), "1111111111111111111111111111111111111111 addons/G.bundle/G\n"
                 .getBytes(StandardCharsets.UTF_8));
         List<String> log = new ArrayList<>();
-        assertTrue(Ipa27.startSets(root, () -> new byte[0], log::add).isEmpty());   // no apps: nothing
+        assertTrue(Ipa27.startSets(root, () -> new byte[0], log::add).isEmpty());   // a part that is not the pinned one: nothing
         File dir = Ipa27.dir(root);
+        // no apps: the add-on is laid all the same (its program sets the time zone), with the installer's line and no disks
+        assertEquals(List.of("kernel=" + new File(new File(dir, "k"), "kernel.kc")), Ipa27.startSets(root, Ipa27Test::asset, log::add));
+        String bare = new String(Files.readAllBytes(new File(new File(dir, "k"), HostedAddon.LIST).toPath()), StandardCharsets.UTF_8);
+        assertEquals("1111111111111111111111111111111111111111 addons/G.bundle/G\n" + Ipa27.INSTALLER_CDHASH + " " + Ipa27.INSTALLER_PATH + "\n", bare);
+        assertFalse(Ipa27.inboxInUse);
+        // the rooted mode: only the add-on part, no inbox
+        File rdir = new File(tmp, "rooted-bare");
+        Ipa27.forRooted(rdir, Ipa27Test::asset, log::add);
+        assertTrue(new File(rdir, Ipa27.ROOTED_ADDON).isFile());
+        assertFalse(Ipa27.inbox(rdir).exists());
         Ipa27.Item a = add(dir, ipa("com.test.a", macho()));
         // a part that is not the pinned one is refused, and the start goes on without the apps
         List<String> sets = Ipa27.startSets(root, () -> macho(), log::add);
