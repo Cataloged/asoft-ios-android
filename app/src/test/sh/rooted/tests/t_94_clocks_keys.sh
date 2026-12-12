@@ -61,11 +61,33 @@ test_T94c() {
   hp_state_after 760 returned
   hp_watch 0
   assert_rc 0
-  assert_eq 2 "$(printf '%s\n' "$OUT" | grep -c 'watcher: clocks held below what was written: policy0/scaling_max_freq 2169600 of 3532800; ')"
+  assert_eq 2 "$(printf '%s\n' "$OUT" | grep -c 'watcher: clocks held below what was written: policy0/scaling_max_freq 2169600 of 3532800; the engine.s own heat limit: none in its log; ')"
   assert_eq 1 "$(printf '%s\n' "$OUT" | grep -c 'watcher: the clocks read what was written again')"
   assert_no_trace '^WRITE /sys/devices/system/cpu/'
 }
 reg T-94c watcher_clock_watch
+
+# the engine's own heat limit is named, as its log last gave it; a line of the guest's that says the same is not taken
+test_T94e() {
+  hp_phone
+  hp_engine
+  _n=/sys/devices/system/cpu/cpufreq/policy6/scaling_max_freq
+  printf '%s\n' "$_n 4473600 4473600" > "$STAGE/control/base/clocks"
+  put_file "$T$_n" 2841600
+  true > "$STAGE/session/ready"
+  {
+    printf '%s\n' '[134054.521] xnuhost I thermal: host limits: on: policy6 up to 4473600 kHz (16 steps), GPU level 0 of 15' \
+      '[134079.534] xnuhost I thermal: host limits: case 42.8 C: CPU clocks not limited, GPU not limited, charging 0%' \
+      '[134109.554] xnuhost I thermal: host limits: case 47.3 C: CPU clocks at most 65% (policy6 2841600 kHz), GPU level 8, charging 0%' \
+      '[134110.000] guest     xnuhost I thermal: host limits: case 1.0 C: made up'
+  } > "$STAGE/session/xnuhost.log"
+  hp_state_after 60 returned
+  hp_watch 0
+  assert_rc 0
+  assert_contains "$OUT" "watcher: clocks held below what was written: policy6/scaling_max_freq 2841600 of 4473600; the engine's own heat limit: case 47.3 C: CPU clocks at most 65% (policy6 2841600 kHz), GPU level 8, charging 0%; "
+  assert_not_contains "$OUT" "made up"
+}
+reg T-94e watcher_names_the_engines_heat_limit
 
 # Two readers append their pids at the same moment. printf stands for toybox's, which writes the number and the line
 # feed apart: with it the two lines ran together and the session took living readers for dead ones.

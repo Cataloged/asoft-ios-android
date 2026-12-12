@@ -2035,6 +2035,19 @@ clocks_report() {
   say "clocks held below what was written: $CL_LOW$CL_WHO"
 }
 
+# clocks_engine: CL_ENG = the engine's own heat limit, which lowers the same clocks while the case is hot: the last line
+# its log has about it (one is written when the limit changes). Only read when a line is about to be said.
+clocks_engine() {
+  CL_ENG=
+  if [ -f "$SESS/xnuhost.log" ] && [ ! -L "$SESS/xnuhost.log" ]; then
+    CL_ENG=$(timeout 5 grep -a -E '^\[[^]]*\] xnuhost [A-Z] thermal: host limits: (case|off)' "$SESS/xnuhost.log" 2>/dev/null \
+      | tail -n 1 | tr -d '\n' | tr -c ' -~' '?' | cut -c 1-300)
+    CL_ENG=${CL_ENG#*host limits: }
+  fi
+  CL_ENG="; the engine's own heat limit: ${CL_ENG:-none in its log}"
+  return 0
+}
+
 # clocks_watch: the watcher's look, every 30 s. A line when a top clock is held, when others are held than at the last
 # line, again after 10 minutes (20 looks) while it lasts, and when it ends: the log does not grow with the session.
 CW_SIG=
@@ -2051,8 +2064,9 @@ clocks_watch() {
   if [ "$CL_SIG" = "$CW_SIG" ] && [ $CW_N -lt 20 ]; then return 0; fi
   CW_SIG=$CL_SIG
   CW_N=0
+  clocks_engine
   clocks_holders
-  say "watcher: clocks held below what was written: $CL_LOW$CL_WHO"
+  say "watcher: clocks held below what was written: $CL_LOW$CL_ENG$CL_WHO"
 }
 
 lift_clocks() {
