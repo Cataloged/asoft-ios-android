@@ -280,6 +280,10 @@ final class Ipa27 {
         if (!ADDON_SHA256.equals(got)) {
             throw new IOException("this build's installer add-on has SHA-256 " + got + ", not " + ADDON_SHA256);
         }
+        // the first .ipa of a phone: the folder is made only after this (#987, "installer.addon.part: ENOENT")
+        if (!dir.isDirectory() && !dir.mkdirs()) {
+            throw new IOException("cannot make " + dir);
+        }
         File f = new File(dir, ROOTED_ADDON);
         if (!f.isFile() || f.length() != part.length || !java.util.Arrays.equals(Files.readAllBytes(f.toPath()), part)) {
             writeAtomic(f, part);
