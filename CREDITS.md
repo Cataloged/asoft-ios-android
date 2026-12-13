@@ -100,6 +100,8 @@ fix's commit names. Names are GitHub logins. Everyone who sent a "works" report 
   Galaxy S22 Ultra, where surfaceflinger aborted on its B,G,R,A buffers and Android's framework restarted
   (#988, in 0.1.9.3); the Adreno 730's GPU found again by keeping its chip id's last byte, which left the
   Galaxy S22's iOS 27 with no Metal device and drawing on the CPU (asoft-hosted #1, in 0.1.9.3).
+- [gangg111](https://github.com/gangg111): the first .ipa of a phone no longer fails with "installer.addon.part:
+  ENOENT", the folder is made before the installer's part is kept, run on their Galaxy Z Fold7 (#1043, in 0.1.9.3).
 - fasilfaezi: ran iOS 26 on a Mali GPU with our engine and sent what it took, and the cache
   maintenance for the GPU check on such GPUs (#82, in 0.1.6).
 - [ItzPriyatanuDas](https://github.com/ItzPriyatanuDas): found that AMD's Vulkan driver needs one
@@ -172,6 +174,7 @@ Ran a test build on their own phone and sent the result back:
 | Android's framework no longer restarts when iOS 27 starts on Android 16 (surfaceflinger could not compose the screen's B,G,R,A buffers) | 0.1.9.3 | be3uchii (#820), null00null (#979), Computershik73 (#992) |
 | iOS 27 finds the GPU of an Adreno 730 (Galaxy S22 and others with an SM8450): it had no Metal device and drew on the CPU | 0.1.9.3 | Hubitski (asoft-hosted #1) |
 | The works report says whether iOS 27 ran rooted or without root | 0.1.9.3 | TheMispeled (#997) |
+| The first .ipa of a phone no longer fails with "installer.addon.part: open failed: ENOENT" | 0.1.9.3 | Noel1703 (#987), kaustik-t (#1024) |
 | Windows: a stop when the GPU is lost | 0.3.1 | senna1992 (asoft-ios #12) |
 | Windows: WSL without a distro counts as installed | 0.3.1 | stormerxd (asoft-ios #6), cchunk357 (asoft-ios #11) |
 | Windows: the disk check repeats until it is clean | 0.3.1 | Superedsyt (asoft-ios #13) |
