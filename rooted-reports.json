@@ -230,6 +230,26 @@
       "android": ["16"],
       "reports": 1,
       "status": {"boot": "ok", "touch": "ok", "gpu3d": "untested", "audio": "ok", "wifi": "ok", "calls": "untested", "sms": "untested", "data": "ok", "camera": "untested", "return": "ok"}
+    },
+    {
+      "maker": "Samsung",
+      "model": "SM-S938B",
+      "device": "pa3q",
+      "soc": "SM8750",
+      "android": ["17"],
+      "reports": 1,
+      "status": {"boot": "ok", "touch": "ok", "gpu3d": "ok", "audio": "ok", "wifi": "ok", "calls": "no", "sms": "no", "data": "no", "camera": "no", "return": "ok"},
+      "note": "the reporter wrote later that mobile data worked after a second restart"
+    },
+    {
+      "maker": "Samsung",
+      "model": "SM-F966U1",
+      "device": "q7q",
+      "soc": "SM8750",
+      "android": ["17"],
+      "reports": 1,
+      "status": {"boot": "ok", "touch": "ok", "gpu3d": "ok", "audio": "ok", "wifi": "untested", "calls": "untested", "sms": "untested", "data": "untested", "camera": "untested", "return": "ok"},
+      "note": "on the Fold7 iOS showed on the inner screen while touch worked only on the outer one"
     }
   ]
 }
