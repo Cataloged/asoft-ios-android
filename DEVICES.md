@@ -99,7 +99,7 @@ The same GPU check as iOS 26.
 </details>
 
 <details>
-<summary><b>iOS 16</b>: 63 chips</summary>
+<summary><b>iOS 16</b>: 64 chips</summary>
 
 Does not use the GPU, so a row is about the chip alone.
 
@@ -168,6 +168,7 @@ Does not use the GPU, so a row is about the chip alone.
 | Motorola motorola edge 20 pro | SM8250 | One report: iOS 16 ran 10 min on Android 17 at 4 GB, up to 14 fps; the setup took 2 h 59 min (Download from Apple 19 min 27 s, Kernel with the iPhone's device tree 42 s, Build the iOS disk 1 h 30 min, Pack the disk 2 min 33 s, Set it up in the app 0 s, First start of iOS (once, about 40 min) 1 h 6 min); free memory went down to 3231 MB. |
 | Samsung SM-A146B | s5e8535 | One report: iOS 16 ran 55 min on Android 15 at 2 GB, up to 46 fps; the phone reached thermal status critical; free memory went down to 251 MB. |
 | Samsung SM-A256U | s5e8825 | One report: iOS 16 ran 20 min on Android 17 at 2 GB, up to 1 fps; free memory went down to 763 MB. |
+| Samsung SM-A325F | MT6769V/CT | One report: iOS 16 ran 10 min on Android 13 at 4 GB, up to 21 fps; the setup took 2 h 8 min (First start of iOS (once, about 40 min) 2 h 8 min); the phone reached thermal status severe; free memory went down to 1033 MB. |
 
 </details>
 

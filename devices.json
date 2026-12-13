@@ -729,6 +729,14 @@
       "state": "works",
       "phone": "Samsung SM-A256U",
       "note": "one report: iOS 16 ran 20 min on Android 17 at 2 GB, up to 1 fps; free memory went down to 763 MB"
+    },
+    {
+      "soc": "MT6769V/CT",
+      "gpu": "",
+      "os": ["ios16"],
+      "state": "works",
+      "phone": "Samsung SM-A325F",
+      "note": "one report: iOS 16 ran 10 min on Android 13 at 4 GB, up to 21 fps; the setup took 2 h 8 min (First start of iOS (once, about 40 min) 2 h 8 min); the phone reached thermal status severe; free memory went down to 1033 MB"
     }
   ]
 }
