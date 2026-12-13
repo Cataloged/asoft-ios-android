@@ -225,6 +225,15 @@ public class Ipa27Test {
         assertTrue(java.util.Arrays.equals(part, Files.readAllBytes(new File(tmp, Ipa27.ROOTED_ADDON).toPath())));
     }
 
+    @Test
+    public void addonIsKeptInAFolderNotMadeYet() throws IOException {
+        // #987: the first .ipa of a phone, before anything made the ipa folder
+        File dir = new File(tmp, "ipa");
+        byte[] part = asset();
+        Ipa27.keepAddon(dir, part);
+        assertTrue(java.util.Arrays.equals(part, Files.readAllBytes(new File(dir, Ipa27.ROOTED_ADDON).toPath())));
+    }
+
     // ---- the installer's lines ----
 
     @Test
